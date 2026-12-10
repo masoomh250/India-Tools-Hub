@@ -16,7 +16,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 
 WORKDIR /app
 COPY app.py /app/app.py
-RUN useradd --create-home --uid 10001 renderer && chown -R renderer:renderer /app /tmp
+RUN useradd --create-home --uid 10001 renderer && chown -R renderer:renderer /app
 USER renderer
 
 EXPOSE 10000

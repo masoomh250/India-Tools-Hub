@@ -57,6 +57,23 @@ def convert_document(data, conversion):
             soffice, "--headless", "--nologo", "--nodefault", "--nolockcheck",
             "--norestore", "-env:UserInstallation=" + profile.as_uri(),
         ]
+        # Prefer layout-aware reconstruction for editable text, tables, and images.
+        # Keep LibreOffice PDF import as a compatibility fallback.
+        if conversion["input_suffix"] == ".pdf":
+            try:
+                from pdf2docx import Converter
+                converter = Converter(str(source))
+                try:
+                    converter.convert(str(output), multi_processing=False)
+                finally:
+                    converter.close()
+                converted = output.read_bytes()
+                if converted.startswith(conversion["output_signature"]):
+                    return converted
+            except Exception:
+                pass
+            output.unlink(missing_ok=True)
+
         if conversion["input_filter"]:
             command.append("--infilter=" + conversion["input_filter"])
         command.extend([

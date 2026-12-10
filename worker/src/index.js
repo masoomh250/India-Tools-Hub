@@ -84,7 +84,7 @@ async function adobeConvert(fileBytes, inputType, outputType, env) {
     if (job.status === "failed") throw new Error("Adobe conversion failed.");
   }
 
-  const downloadUri = job?.downloadUri || job?.dowloadUri;
+  const downloadUri = job?.asset?.downloadUri || job?.downloadUri;
   if (job?.status !== "done" || !downloadUri) throw new Error("Conversion timed out. Please try again.");
   const downloadUrl = new URL(downloadUri);
   if (downloadUrl.protocol !== "https:") throw new Error("Adobe returned an invalid download URL.");

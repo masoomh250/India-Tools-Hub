@@ -228,29 +228,20 @@ function surchargeRate(income) {
 }
 
 
-function calculateMarginalRelief(income, taxBeforeRelief) {
+function calculateTaxAfterRebateAndRelief(income, tax) {
 
   const rebateLimit = 1200000;
+  const maximumRebate = 60000;
 
-  /*
-   * Marginal relief around the rebate threshold.
-   * Tax should not exceed the amount by which income
-   * exceeds the threshold.
-   */
-
-  if (
-    income > rebateLimit &&
-    income <= 1270590
-  ) {
-
-    const excessIncome = income - rebateLimit;
-
-    if (taxBeforeRelief > excessIncome) {
-      return taxBeforeRelief - excessIncome;
-    }
+  if (income <= rebateLimit) {
+    return Math.max(0, tax - Math.min(tax, maximumRebate));
   }
 
-  return 0;
+  /*
+   * Marginal relief keeps tax just above the rebate threshold
+   * from exceeding the income above that threshold.
+   */
+  return Math.min(tax, income - rebateLimit);
 }
 
 
@@ -262,18 +253,32 @@ function calculateSurcharge(income, tax) {
     return 0;
   }
 
-  let surcharge = tax * rate;
+  const surcharge = tax * rate;
+  let threshold;
+  let previousRate;
 
-  const marginalRelief = calculateMarginalRelief(
-    income,
-    tax + surcharge
-  );
-
-  if (marginalRelief > 0) {
-    surcharge = Math.max(0, surcharge - marginalRelief);
+  if (income > 20000000) {
+    threshold = 20000000;
+    previousRate = 0.15;
+  } else if (income > 10000000) {
+    threshold = 10000000;
+    previousRate = 0.10;
+  } else {
+    threshold = 5000000;
+    previousRate = 0;
   }
 
-  return surcharge;
+  const taxAtThreshold = slabTax(threshold);
+  const maximumTaxAndSurcharge =
+    taxAtThreshold * (1 + previousRate) +
+    (income - threshold);
+  const taxAndSurcharge = tax + surcharge;
+  const marginalRelief = Math.max(
+    0,
+    taxAndSurcharge - maximumTaxAndSurcharge
+  );
+
+  return Math.max(0, surcharge - marginalRelief);
 }
 
 
@@ -285,16 +290,7 @@ function calc() {
   );
 
   let tax = slabTax(income);
-
-  /*
-   * Section 87A rebate under the new regime.
-   * Tax up to ₹60,000 can be rebated when
-   * taxable income does not exceed ₹12 lakh.
-   */
-
-  if (income <= 1200000) {
-    tax = 0;
-  }
+  tax = calculateTaxAfterRebateAndRelief(income, tax);
 
   const surcharge = calculateSurcharge(
     income,

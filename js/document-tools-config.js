@@ -1,2 +1,5 @@
-// Set this to the deployed Cloudflare Worker base URL, without a trailing slash.
+// PDF-to-Word Cloudflare Worker URL, without a trailing slash.
 window.DOCUMENT_TOOLS_WORKER_URL = '';
+
+// Word-to-PDF LibreOffice service URL from the separate Render project, without a trailing slash.
+window.DOCX_PDF_RENDERER_URL = '';

@@ -1,4 +1,48 @@
 <!doctype html>
-<html lang="en-IN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Word to PDF | India Tools Hub</title><meta name="description" content="Preview a Word DOCX file locally and print or save it as a PDF."><link rel="canonical" href="https://masoomh250.github.io/India-Tools-Hub/tools/word-to-pdf/"><link rel="stylesheet" href="../../assets/style.css"><style>.docx-wrapper{background:#e5e7eb;padding:20px;overflow:auto}.docx-wrapper section.docx{box-shadow:0 2px 12px #0002}@media print{@page{size:letter portrait;margin:0}html,body{margin:0!important;padding:0!important;background:#fff!important}body *{visibility:hidden!important}#preview,#preview *{visibility:visible!important}#site-header,#site-footer,.calc-card,.breadcrumbs{display:none!important}#preview{position:static!important;inset:auto!important;display:block!important;width:auto!important;height:auto!important;min-height:0!important;max-height:none!important;overflow:visible!important;padding:0!important;margin:0!important;background:#fff!important}#preview section.docx{width:auto!important;height:auto!important;min-height:0!important;max-height:none!important;overflow:visible!important;box-shadow:none!important;margin:0!important;break-after:page;page-break-after:always}#preview section.docx:last-child{break-after:auto;page-break-after:auto}}</style><style id="docxPrintPage">@page{size:letter portrait;margin:0}</style></head>
-<body><div id="site-header"></div><main><section class="tool-hero"><div class="container"><div class="breadcrumbs"><a href="../../">Home</a> / Document tools</div><div class="calc-card"><h1>Word to PDF</h1><p>Preview a DOCX file in this browser, then choose <strong>Save as PDF</strong> in your browser’s print dialog. The file stays on your device.</p><div class="field"><label for="docxFile">Word document (.docx)</label><input id="docxFile" type="file" accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document"></div><button id="printButton" class="btn" type="button" disabled style="margin-top:18px">Print / Save as PDF</button><p id="status" class="note" role="status"></p></div><div id="preview" class="docx-wrapper" style="margin-top:20px;min-height:120px">Your document preview will appear here.</div></div></section></main><div id="site-footer"></div>
-<script src="../../assets/vendor/jszip.min.js"></script><script src="../../assets/vendor/docx-preview.min.js"></script><script src="../../js/main.js"></script><script>loadChrome();const picker=document.getElementById('docxFile'),preview=document.getElementById('preview'),status=document.getElementById('status'),printButton=document.getElementById('printButton');picker.addEventListener('change',async()=>{const file=picker.files&&picker.files[0];if(!file)return;status.textContent='Rendering preview…';printButton.disabled=true;if(!window.JSZip||!window.docx||typeof window.docx.renderAsync!=='function'){preview.textContent='The document preview library could not be loaded.';status.textContent='Refresh the page and try again. If the problem continues, the preview service may be unavailable.';return;}try{preview.textContent='';const data=await file.arrayBuffer();try{const zip=await window.JSZip.loadAsync(data);const xmlText=await zip.file('word/document.xml')?.async('text');if(xmlText){const xml=new DOMParser().parseFromString(xmlText,'application/xml');const page=xml.getElementsByTagNameNS('http://schemas.openxmlformats.org/wordprocessingml/2006/main','pgSz')[0];const width=Number(page?.getAttributeNS('http://schemas.openxmlformats.org/wordprocessingml/2006/main','w'));const height=Number(page?.getAttributeNS('http://schemas.openxmlformats.org/wordprocessingml/2006/main','h'));if(width>0&&height>0){const orient=page.getAttributeNS('http://schemas.openxmlformats.org/wordprocessingml/2006/main','orient');const pageWidth=orient==='landscape'?Math.max(width,height):Math.min(width,height);const pageHeight=orient==='landscape'?Math.min(width,height):Math.max(width,height);document.getElementById('docxPrintPage').textContent='@page{size:'+((pageWidth/1440).toFixed(3))+'in '+((pageHeight/1440).toFixed(3))+'in;margin:0}';}}}catch(pageSetupError){console.warn('Could not read DOCX page setup; using Letter paper.',pageSetupError);}await window.docx.renderAsync(data,preview,preview,{breakPages:true,ignoreLastRenderedPageBreak:false,hideWrapperOnPrint:true,renderHeaders:true,renderFooters:true});status.textContent='Preview ready. Browser print may differ slightly from Word; check all pages before saving.';printButton.disabled=false;}catch(error){console.error('DOCX preview failed:',error);preview.textContent='Unable to preview this file. Try opening and saving it again as a .docx document.';status.textContent='This DOCX could not be read. Check that the file is not damaged or password protected.';}});printButton.addEventListener('click',()=>window.print());</script></body></html>
+<html lang="en-IN">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Word to PDF | India Tools Hub</title>
+<meta name="description" content="Convert a Word DOCX file to PDF using Adobe PDF Services.">
+<link rel="canonical" href="https://masoomh250.github.io/India-Tools-Hub/tools/word-to-pdf/">
+<link rel="stylesheet" href="../../assets/style.css">
+</head>
+<body>
+<div id="site-header"></div>
+<main><section class="tool-hero"><div class="container">
+<div class="breadcrumbs"><a href="../../">Home</a> / Document tools</div>
+<div class="calc-card">
+<h1>Word to PDF</h1>
+<p>Convert a DOCX file to PDF with Adobe PDF Services for better preservation of page layout, tables and images.</p>
+<div class="result" style="margin:16px 0"><strong>Privacy:</strong> Your selected DOCX will be sent to Adobe PDF Services through our Cloudflare Worker when you convert it. India Tools Hub does not intentionally store the file. Review <a href="../../privacy.html">our privacy policy</a> and Adobe’s terms before continuing.</div>
+<div class="field"><label for="docxFile">Word document (.docx, up to 20 MB)</label><input id="docxFile" type="file" accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document"></div>
+<div class="field" style="margin-top:16px"><label><input id="consent" type="checkbox"> I agree to send this document to Adobe PDF Services for conversion.</label></div>
+<button id="convertButton" class="btn" type="button" style="margin-top:18px" disabled>Convert to PDF</button>
+<p id="status" class="note" role="status" aria-live="polite"></p>
+</div></div></section></main>
+<div id="site-footer"></div>
+<script src="../../js/main.js"></script><script src="../../js/document-tools-config.js"></script>
+<script>
+loadChrome();
+const picker=document.getElementById('docxFile'),consent=document.getElementById('consent'),button=document.getElementById('convertButton'),status=document.getElementById('status');
+function updateButton(){button.disabled=!(picker.files&&picker.files[0]&&consent.checked);}
+picker.addEventListener('change',()=>{status.textContent='';updateButton();});
+consent.addEventListener('change',updateButton);
+button.addEventListener('click',async()=>{
+ const file=picker.files&&picker.files[0];
+ if(!file||!consent.checked)return;
+ const workerUrl=window.DOCUMENT_TOOLS_WORKER_URL||'';
+ if(!workerUrl){status.textContent='Conversion is not configured yet. Set the Worker URL in js/document-tools-config.js after deploying the Worker.';return;}
+ if(file.size>20*1024*1024){status.textContent='Choose a DOCX file smaller than 20 MB.';return;}
+ button.disabled=true;status.textContent='Sending your document to Adobe and converting…';
+ try{
+  const response=await fetch(workerUrl.replace(/\/$/,'')+'/convert-docx',{method:'POST',headers:{'Content-Type':'application/vnd.openxmlformats-officedocument.wordprocessingml.document','X-Adobe-Consent':'yes','X-File-Name':encodeURIComponent(file.name)},body:file});
+  if(!response.ok){let message='Conversion failed.';try{message=(await response.json()).error||message;}catch{}throw new Error(message);}
+  const blob=await response.blob(),url=URL.createObjectURL(blob),link=document.createElement('a');
+  link.href=url;link.download=file.name.replace(/\.docx$/i,'')+'.pdf';document.body.appendChild(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);
+  status.textContent='Your PDF has been downloaded.';
+ }catch(error){status.textContent=error.message||'Conversion failed. Please try again later.';}
+ finally{updateButton();}
+});
+</script>
+</body></html>

@@ -3,9 +3,16 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Word to PDF | India Tools Hub</title>
-<meta name="description" content="Convert a Word DOCX file to PDF with LibreOffice on our Render service.">
+<meta name="description" content="Preview a Word DOCX locally and convert it to PDF with LibreOffice.">
 <link rel="canonical" href="https://masoomh250.github.io/India-Tools-Hub/tools/word-to-pdf/">
 <link rel="stylesheet" href="../../assets/style.css">
+<style>
+.docx-preview-shell{margin-top:18px;padding:20px;border:1px solid var(--line);border-radius:18px;background:#e5e7eb;overflow:auto}
+.docx-preview-shell h2{margin:0 0 14px;font-size:22px}
+.docx-preview-canvas{min-height:220px}
+#previewButton:disabled,#convertButton:disabled{opacity:.48;cursor:not-allowed;filter:grayscale(.25);box-shadow:none}
+.docx-preview-canvas .docx-wrapper{margin:0 auto}
+</style>
 </head>
 <body>
 <div id="site-header"></div>
@@ -13,23 +20,82 @@
 <div class="breadcrumbs"><a href="../../">Home</a> / Document tools</div>
 <div class="calc-card">
 <h1>Word to PDF</h1>
-<p>Convert DOCX documents to PDF using LibreOffice. The converter uses a separate India Tools Hub service.</p>
-<div class="result" style="margin:16px 0"><strong>Privacy:</strong> After you choose Convert, your DOCX is sent to our document converter hosted on Render. It is processed temporarily and deleted after conversion; India Tools Hub does not intentionally retain document files. See <a href="../../privacy.html">our privacy policy</a>.</div>
-<p class="note">On the free Render plan, the service may take up to a minute to wake after 15 minutes without requests.</p>
-<div class="field"><label for="docxFile">Word document (.docx, up to 20 MB)</label><input id="docxFile" type="file" accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document"></div>
-<div class="field" style="margin-top:16px"><label><input id="consent" type="checkbox"> I agree to send this document to the India Tools Hub converter hosted on Render.</label></div>
+<p>Preview your DOCX in this browser, then convert it to PDF with LibreOffice.</p>
+<div class="result" style="margin:16px 0"><strong>Privacy:</strong> Previewing stays on your device. After you choose Convert and agree, your DOCX is sent to our converter hosted on Render. It is processed temporarily and deleted after conversion. See <a href="../../privacy.html">our privacy policy</a>.</div>
+<p class="note">The free Render service may take up to a minute to wake after 15 minutes without requests.</p>
+<div class="field"><label for="docxFile">Word document (.docx, up to 20 MB)</label><input id="docxFile" type="file" accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document" aria-describedby="fileHint"></div>
+<p id="fileHint" class="note">Choose a DOCX to enable local preview. Preview layout can differ slightly from Microsoft Word.</p>
+<div class="field" style="margin-top:16px"><label for="consent"><input id="consent" type="checkbox"> I agree to send this document to the India Tools Hub converter hosted on Render.</label></div>
+<p id="convertHint" class="note">To convert, choose a DOCX and check the consent box.</p>
+<button id="previewButton" class="btn secondary" type="button" style="margin-top:4px" disabled>Preview document</button>
 <button id="convertButton" class="btn" type="button" style="margin-top:18px" disabled>Convert to PDF</button>
 <p id="status" class="note" role="status" aria-live="polite"></p>
-</div></div></section></main>
+</div>
+<section id="previewSection" class="docx-preview-shell" aria-labelledby="previewHeading" hidden>
+<h2 id="previewHeading">Document preview</h2>
+<div id="previewCanvas" class="docx-preview-canvas"></div>
+</section>
+</div></section></main>
 <div id="site-footer"></div>
 <script src="../../js/main.js"></script><script src="../../js/document-tools-config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/docx-preview@0.4.1/dist/docx-preview.min.js"></script>
 <script>
 loadChrome();
-const picker=document.getElementById('docxFile'),consent=document.getElementById('consent'),button=document.getElementById('convertButton'),status=document.getElementById('status');
+const picker=document.getElementById('docxFile');
+const consent=document.getElementById('consent');
+const previewButton=document.getElementById('previewButton');
+const convertButton=document.getElementById('convertButton');
+const previewSection=document.getElementById('previewSection');
+const previewCanvas=document.getElementById('previewCanvas');
+const status=document.getElementById('status');
+const convertHint=document.getElementById('convertHint');
 const maxBytes=20*1024*1024;
-function updateButton(){button.disabled=!(picker.files&&picker.files[0]&&consent.checked);}
-picker.addEventListener('change',()=>{status.textContent='';updateButton();});
-consent.addEventListener('change',updateButton);
+let busy=false;
+
+function selectedFile(){
+ const file=picker.files&&picker.files[0];
+ if(!file)return null;
+ if(!/\.docx$/i.test(file.name)){status.textContent='Choose a Word document with a .docx extension.';return null;}
+ if(file.size>maxBytes){status.textContent='Choose a DOCX file smaller than 20 MB.';return null;}
+ if(file.size===0){status.textContent='The selected file is empty. Choose another DOCX.';return null;}
+ return file;
+}
+function updateControls(){
+ const file=picker.files&&picker.files[0];
+ const valid=!!file&&/\.docx$/i.test(file.name)&&file.size>0&&file.size<=maxBytes;
+ previewButton.disabled=!valid||busy;
+ convertButton.disabled=!valid||!consent.checked||busy;
+ if(!valid)convertHint.textContent='Choose a DOCX file up to 20 MB to enable preview and conversion.';
+ else if(!consent.checked)convertHint.textContent='To convert, check the consent box. Preview is available without uploading.';
+ else convertHint.textContent='Ready to convert. Your DOCX is sent to Render only after you choose Convert.';
+}
+picker.addEventListener('change',()=>{
+ status.textContent='';
+ previewCanvas.replaceChildren();
+ previewSection.hidden=true;
+ updateControls();
+});
+consent.addEventListener('change',updateControls);
+
+previewButton.addEventListener('click',async()=>{
+ const file=selectedFile();
+ if(!file)return;
+ if(!window.docx||typeof window.docx.renderAsync!=='function'){
+  status.textContent='The preview library could not load. Check your connection and reload the page.';
+  return;
+ }
+ busy=true;updateControls();status.textContent='Preparing a local preview…';
+ previewCanvas.replaceChildren();previewSection.hidden=false;
+ try{
+  await window.docx.renderAsync(file,previewCanvas,previewCanvas,{className:'docx',inWrapper:true});
+  status.textContent='Preview ready. Previewing stays on your device; layout can differ slightly from Word.';
+ }catch(error){
+  previewCanvas.replaceChildren();previewSection.hidden=true;
+  status.textContent='Unable to preview this file. Choose a valid, unprotected .docx document.';
+ }finally{busy=false;updateControls();}
+});
+
 async function waitForRenderer(base){
  const deadline=Date.now()+120000;
  while(Date.now()<deadline){
@@ -40,23 +106,28 @@ async function waitForRenderer(base){
  }
  throw new Error('The converter is taking too long to start. Please wait a minute and try again.');
 }
-button.addEventListener('click',async()=>{
- const file=picker.files&&picker.files[0];
- if(!file||!consent.checked)return;
+convertButton.addEventListener('click',async()=>{
+ const file=selectedFile();
+ if(!file)return;
+ if(!consent.checked){status.textContent='Check the consent box before uploading your document for conversion.';return;}
  const rendererUrl=(window.DOCX_PDF_RENDERER_URL||'').replace(/\/$/,'');
- if(!rendererUrl){status.textContent='The document converter has not been connected yet. Please try again later.';return;}
- if(file.size>maxBytes){status.textContent='Choose a DOCX file smaller than 20 MB.';return;}
- button.disabled=true;
+ if(!rendererUrl){status.textContent='The document converter is not connected yet. Please try again later.';return;}
+ busy=true;updateControls();status.textContent='Connecting to the document converter…';
  try{
   await waitForRenderer(rendererUrl);
   status.textContent='Converting your document on the Render service…';
   const response=await fetch(rendererUrl+'/convert-docx',{method:'POST',headers:{'Content-Type':'application/vnd.openxmlformats-officedocument.wordprocessingml.document'},body:file});
   if(!response.ok){let message='Conversion failed.';try{message=(await response.json()).error||message;}catch{}throw new Error(message);}
-  const blob=await response.blob(),downloadUrl=URL.createObjectURL(blob),link=document.createElement('a');
-  link.href=downloadUrl;link.download=file.name.replace(/\.docx$/i,'')+'.pdf';document.body.appendChild(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(downloadUrl),30000);
+  const blob=await response.blob();
+  if(blob.type&&blob.type!=='application/pdf')throw new Error('The converter returned an unexpected file. Please try again.');
+  if((await blob.slice(0,5).text())!=='%PDF-')throw new Error('The converter did not return a valid PDF. Please try again.');
+  const downloadUrl=URL.createObjectURL(blob),link=document.createElement('a');
+  link.href=downloadUrl;link.download=file.name.replace(/\.docx$/i,'')+'.pdf';document.body.appendChild(link);link.click();link.remove();
+  setTimeout(()=>URL.revokeObjectURL(downloadUrl),30000);
   status.textContent='Your PDF has been downloaded.';
- }catch(error){status.textContent=error.message||'Conversion failed. Please try again later.';}
- finally{updateButton();}
+ }catch(error){status.textContent=error.message||'Conversion failed. Check your connection and try again.';}
+ finally{busy=false;updateControls();}
 });
+updateControls();
 </script>
 </body></html>

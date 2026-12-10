@@ -2,7 +2,7 @@
 <html lang="en-IN">
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>PDF to Word | India Tools Hub</title>
-<meta name="description" content="Convert a PDF into an editable Word document using Adobe PDF Services.">
+<meta name="description" content="Convert a PDF into an editable Word document with LibreOffice.">
 <link rel="canonical" href="https://masoomh250.github.io/India-Tools-Hub/tools/pdf-to-word/">
 <link rel="stylesheet" href="../../assets/style.css">
 <style>#convertButton:disabled{opacity:.48;cursor:not-allowed;filter:grayscale(.25);box-shadow:none}</style>
@@ -12,10 +12,11 @@
 <div class="breadcrumbs"><a href="../../">Home</a> / Document tools</div>
 <div class="calc-card">
 <h1>PDF to Word</h1>
-<p>Convert PDF to an editable DOCX. To preserve layout and complex tables, results may still need review.</p>
-<div class="result" style="margin:16px 0"><strong>Privacy:</strong> This tool sends your selected PDF to Adobe PDF Services through our Cloudflare Worker when you convert it. India Tools Hub does not intentionally store the file. Review <a href="../../privacy.html">our privacy policy</a> and Adobe’s terms before continuing.</div>
+<p>Convert a PDF into an editable DOCX with the same LibreOffice service used by Word to PDF. Review the result before using it; complex layouts and scanned documents may need extra work.</p>
+<div class="result" style="margin:16px 0"><strong>Privacy:</strong> After you choose Convert, your PDF is sent to the India Tools Hub document converter hosted on Render. It is processed temporarily and deleted after conversion. See <a href="../../privacy.html">our privacy policy</a>.</div>
+<p class="note">The free Render service may take up to a minute to wake after 15 minutes without requests.</p>
 <div class="field"><label for="pdfFile">PDF file (up to 20 MB)</label><input id="pdfFile" type="file" accept="application/pdf,.pdf" aria-describedby="convertHint"></div>
-<div class="field" style="margin-top:16px"><label for="consent"><input id="consent" type="checkbox"> I agree to send this document to Adobe PDF Services for conversion.</label></div>
+<div class="field" style="margin-top:16px"><label for="consent"><input id="consent" type="checkbox"> I agree to send this document to the India Tools Hub converter hosted on Render.</label></div>
 <p id="convertHint" class="note" aria-live="polite"></p>
 <button id="convertButton" class="btn" type="button" style="margin-top:18px" disabled>Convert to Word</button>
 <p id="status" class="note" role="status" aria-live="polite"></p>
@@ -28,39 +29,52 @@ const button=document.getElementById('convertButton');
 const status=document.getElementById('status');
 const hint=document.getElementById('convertHint');
 const maxBytes=20*1024*1024;
-const workerUrl=(window.DOCUMENT_TOOLS_WORKER_URL||'').replace(/\/$/,'');
 let busy=false;
 
 function currentPdf(){
  const file=picker.files&&picker.files[0];
- return file&&/\.pdf$/i.test(file.name)&&file.size>0&&file.size<=maxBytes?file:null;
+ return file&&/\\.pdf$/i.test(file.name)&&file.size>0&&file.size<=maxBytes?file:null;
 }
 function updateControls(){
  const file=currentPdf();
- button.disabled=!file||!consent.checked||!workerUrl||busy;
- if(!workerUrl)hint.textContent='PDF to Word is not connected yet. The Cloudflare Worker URL has not been configured.';
+ const rendererUrl=(window.DOCX_PDF_RENDERER_URL||'').replace(/\\/$/,'');
+ button.disabled=!file||!consent.checked||!rendererUrl||busy;
+ if(!rendererUrl)hint.textContent='The document converter is not connected yet. Please try again later.';
  else if(!file)hint.textContent='Choose a PDF up to 20 MB to enable conversion.';
- else if(!consent.checked)hint.textContent='To convert, check the consent box. Your PDF is sent to Adobe only after you choose Convert.';
- else hint.textContent='Ready to convert. Your PDF will be sent to Adobe after you choose Convert.';
+ else if(!consent.checked)hint.textContent='To convert, check the consent box. Your PDF is sent to Render only after you choose Convert.';
+ else hint.textContent='Ready to convert. Your PDF will be sent to Render after you choose Convert.';
 }
 picker.addEventListener('change',()=>{status.textContent='';updateControls();});
 consent.addEventListener('change',updateControls);
 
+async function waitForRenderer(base){
+ const deadline=Date.now()+120000;
+ while(Date.now()<deadline){
+  try{const response=await fetch(base+'/health',{cache:'no-store'});if(response.ok){const health=await response.json();if(health.status==='ok')return;}}
+  catch(error){}
+  status.textContent='Waking the free Render service if it has been idle…';
+  await new Promise(resolve=>setTimeout(resolve,4000));
+ }
+ throw new Error('The converter is taking too long to start. Please wait a minute and try again.');
+}
 button.addEventListener('click',async()=>{
  const file=currentPdf();
  if(!file){status.textContent='Choose a valid PDF file smaller than 20 MB.';return;}
  if(!consent.checked){status.textContent='Check the consent box before uploading your PDF for conversion.';return;}
- if(!workerUrl){status.textContent='PDF to Word is not connected yet. Please try again later.';return;}
+ const rendererUrl=(window.DOCX_PDF_RENDERER_URL||'').replace(/\\/$/,'');
+ if(!rendererUrl){status.textContent='The document converter is not connected yet. Please try again later.';return;}
  if((await file.slice(0,5).text())!=='%PDF-'){status.textContent='The selected file is not a valid PDF.';return;}
- busy=true;updateControls();status.textContent='Sending your PDF to Adobe and converting…';
+ busy=true;updateControls();status.textContent='Connecting to the document converter…';
  try{
-  const response=await fetch(workerUrl+'/convert',{method:'POST',headers:{'Content-Type':'application/pdf','X-Adobe-Consent':'yes','X-File-Name':encodeURIComponent(file.name)},body:file});
+  await waitForRenderer(rendererUrl);
+  status.textContent='Converting your PDF on the Render service…';
+  const response=await fetch(rendererUrl+'/convert-pdf',{method:'POST',headers:{'Content-Type':'application/pdf'},body:file});
   if(!response.ok){let message='Conversion failed.';try{message=(await response.json()).error||message;}catch{}throw new Error(message);}
   const blob=await response.blob();
   if(blob.type&&blob.type!=='application/vnd.openxmlformats-officedocument.wordprocessingml.document'&&blob.type!=='application/octet-stream')throw new Error('The converter returned an unexpected file. Please try again.');
   if((await blob.slice(0,2).text())!=='PK')throw new Error('The converter did not return a valid Word document. Please try again.');
   const downloadUrl=URL.createObjectURL(blob),link=document.createElement('a');
-  link.href=downloadUrl;link.download=file.name.replace(/\.pdf$/i,'')+'.docx';document.body.appendChild(link);link.click();link.remove();
+  link.href=downloadUrl;link.download=file.name.replace(/\\.pdf$/i,'')+'.docx';document.body.appendChild(link);link.click();link.remove();
   setTimeout(()=>URL.revokeObjectURL(downloadUrl),30000);
   status.textContent='Your DOCX has been downloaded.';
  }catch(error){status.textContent=error.message||'Conversion failed. Check your connection and try again.';}

@@ -14,7 +14,7 @@ A fast static collection of practical calculators and utilities for India.
 
 ## Document tools
 - **PDF Merger:** combines PDFs in the browser. The PDF library is served by jsDelivr.
-- **Word to PDF:** renders DOCX in the browser and opens the print dialog. Choose “Save as PDF”; review page breaks before saving.
+- **Word to PDF:** renders DOCX in the browser using locally hosted JSZip and docx-preview libraries, then opens the print dialog. Choose “Save as PDF”; review page breaks before saving.
 - **PDF to Word:** sends the PDF to Adobe PDF Services through the Cloudflare Worker below and downloads editable DOCX. Adobe credentials are required; service use may be subject to Adobe quotas or charges.
 
 ### Deploy the PDF conversion Worker

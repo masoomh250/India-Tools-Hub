@@ -17,7 +17,10 @@ const TOOLS = [
  {name:'Compound Interest',slug:'compound-interest',cat:'Investment',icon:'📊',desc:'Calculate future value using compound interest.'},
  {name:'Inflation Calculator',slug:'inflation',cat:'Finance',icon:'📉',desc:'Estimate future cost after applying annual inflation.'},
  {name:'Discount Calculator',slug:'discount',cat:'Shopping',icon:'🏷️',desc:'Calculate discount amount and final selling price.'},
- {name:'Unit Converter',slug:'unit-converter',cat:'Utility',icon:'🔄',desc:'Convert common length, weight, temperature and distance units.'}
+ {name:'Unit Converter',slug:'unit-converter',cat:'Utility',icon:'🔄',desc:'Convert common length, weight, temperature and distance units.'},
+ {name:'PDF Merger',slug:'pdf-merger',cat:'Documents',icon:'📑',desc:'Combine multiple PDF files locally in your browser.'},
+ {name:'Word to PDF',slug:'word-to-pdf',cat:'Documents',icon:'📝',desc:'Preview a Word document and print or save it as PDF.'},
+ {name:'PDF to Word',slug:'pdf-to-word',cat:'Documents',icon:'🔄',desc:'Convert a PDF to editable DOCX with Adobe PDF Services.'}
 ];
 function loadChrome(){
  const base = location.pathname.includes('/tools/') ? '../../' : './';
@@ -30,3 +33,12 @@ function toggleTheme(){document.body.classList.toggle('dark');localStorage.setIt
 (function(){if(localStorage.getItem('ith-theme')==='dark')document.body.classList.add('dark')})();
 function money(n){return '₹'+Number(n||0).toLocaleString('en-IN',{maximumFractionDigits:2})}
 function num(id){return Number(document.getElementById(id)?.value||0)}
+
+function searchTools(){
+ const input=document.getElementById('toolSearch');
+ const target=document.getElementById('searchResults');
+ if(!input||!target)return;
+ const query=input.value.trim().toLowerCase();
+ const matches=TOOLS.filter(tool=>!query||[tool.name,tool.cat,tool.desc].join(' ').toLowerCase().includes(query));
+ target.innerHTML=matches.length?matches.map(tool=>'<a class="tool-card" style="display:inline-block;margin:6px;padding:12px 16px" href="tools/'+tool.slug+'/">'+tool.icon+' '+tool.name+' →</a>').join(''):'No matching tools found.';
+}

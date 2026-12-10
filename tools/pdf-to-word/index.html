@@ -33,11 +33,11 @@ let busy=false;
 
 function currentPdf(){
  const file=picker.files&&picker.files[0];
- return file&&/\\.pdf$/i.test(file.name)&&file.size>0&&file.size<=maxBytes?file:null;
+ return file&&/\.pdf$/i.test(file.name)&&file.size>0&&file.size<=maxBytes?file:null;
 }
 function updateControls(){
  const file=currentPdf();
- const rendererUrl=(window.DOCX_PDF_RENDERER_URL||'').replace(/\\/$/,'');
+ const rendererUrl=(window.DOCX_PDF_RENDERER_URL||'').replace(/\/$/,'');
  button.disabled=!file||!consent.checked||!rendererUrl||busy;
  if(!rendererUrl)hint.textContent='The document converter is not connected yet. Please try again later.';
  else if(!file)hint.textContent='Choose a PDF up to 20 MB to enable conversion.';
@@ -61,7 +61,7 @@ button.addEventListener('click',async()=>{
  const file=currentPdf();
  if(!file){status.textContent='Choose a valid PDF file smaller than 20 MB.';return;}
  if(!consent.checked){status.textContent='Check the consent box before uploading your PDF for conversion.';return;}
- const rendererUrl=(window.DOCX_PDF_RENDERER_URL||'').replace(/\\/$/,'');
+ const rendererUrl=(window.DOCX_PDF_RENDERER_URL||'').replace(/\/$/,'');
  if(!rendererUrl){status.textContent='The document converter is not connected yet. Please try again later.';return;}
  if((await file.slice(0,5).text())!=='%PDF-'){status.textContent='The selected file is not a valid PDF.';return;}
  busy=true;updateControls();status.textContent='Connecting to the document converter…';
@@ -74,7 +74,7 @@ button.addEventListener('click',async()=>{
   if(blob.type&&blob.type!=='application/vnd.openxmlformats-officedocument.wordprocessingml.document'&&blob.type!=='application/octet-stream')throw new Error('The converter returned an unexpected file. Please try again.');
   if((await blob.slice(0,2).text())!=='PK')throw new Error('The converter did not return a valid Word document. Please try again.');
   const downloadUrl=URL.createObjectURL(blob),link=document.createElement('a');
-  link.href=downloadUrl;link.download=file.name.replace(/\\.pdf$/i,'')+'.docx';document.body.appendChild(link);link.click();link.remove();
+  link.href=downloadUrl;link.download=file.name.replace(/\.pdf$/i,'')+'.docx';document.body.appendChild(link);link.click();link.remove();
   setTimeout(()=>URL.revokeObjectURL(downloadUrl),30000);
   status.textContent='Your DOCX has been downloaded.';
  }catch(error){status.textContent=error.message||'Conversion failed. Check your connection and try again.';}

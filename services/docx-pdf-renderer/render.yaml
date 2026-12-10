@@ -1,0 +1,11 @@
+services:
+  - type: web
+    name: india-tools-docx-pdf-renderer
+    runtime: docker
+    plan: free
+    dockerfilePath: ./services/docx-pdf-renderer/Dockerfile
+    dockerContext: ./services/docx-pdf-renderer
+    healthCheckPath: /health
+    envVars:
+      - key: ALLOWED_ORIGIN
+        value: https://masoomh250.github.io

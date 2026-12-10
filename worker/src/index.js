@@ -18,8 +18,8 @@ export default {
   async fetch(request, env) {
     const origin = request.headers.get("Origin") || "";
     const headers = cors(origin, env.ALLOWED_ORIGIN || "https://masoomh250.github.io");
-    if (request.method === "OPTIONS") return new Response(null, { status: 204, headers });
     if (origin && !headers.has("Access-Control-Allow-Origin")) return reply({ error: "Origin not allowed." }, 403, headers);
+    if (request.method === "OPTIONS") return new Response(null, { status: 204, headers });
     if (request.method !== "POST" || new URL(request.url).pathname !== "/convert") return reply({ error: "Not found." }, 404, headers);
     if (!request.headers.get("Content-Type")?.toLowerCase().startsWith("application/pdf")) return reply({ error: "Send a PDF file." }, 415, headers);
     const length = Number(request.headers.get("Content-Length") || 0);
